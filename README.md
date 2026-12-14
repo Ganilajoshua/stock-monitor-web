@@ -1,3 +1,22 @@
+## stock-monitor-web
+
+Angular dashboard for the stock monitoring application. The visible holdings and prices are sample data unless a Laravel API is connected.
+
+## Run locally
+
+Requirements: Node.js 22 and npm.
+
+```bash
+npm ci
+npm start
+```
+
+Open `http://localhost:4200`. The development proxy in `proxy.conf.json` targets `api:8000` for the parent Docker Compose network. When running Angular outside that network, update the proxy target to the Laravel API host, usually `http://127.0.0.1:8000`.
+
+Run the production build with `npm run build`. Run unit tests with `npm run test -- --watch=false --isolate=false`.
+
+No live market-data feed is configured; sample values are not for investment decisions.
+
 # StockMonitor
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.1.
