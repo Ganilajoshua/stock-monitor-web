@@ -1,0 +1,179 @@
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Primary navigation">
+    <a class="brand" href="#overview" aria-label="Tala portfolio home">
+      <span class="brand-mark">T</span>
+      <span class="brand-name">tala<span>.</span></span>
+    </a>
+
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="primary-nav">
+      <a class="nav-link active" href="#overview"><span class="nav-glyph">01</span>Overview</a>
+      <a class="nav-link" href="#holdings"><span class="nav-glyph">02</span>Holdings</a>
+      <a class="nav-link" href="#activity"><span class="nav-glyph">03</span>Trade activity</a>
+      <a class="nav-link" href="#watchlist"><span class="nav-glyph">04</span>Watchlist</a>
+    </nav>
+
+    <div class="sidebar-market">
+      <span class="market-dot"></span>
+      <div>
+        <strong>Philippines</strong>
+        <span>PSE · Asia/Manila</span>
+      </div>
+      <span class="market-code">PH</span>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="profile-avatar">JD</div>
+      <div class="profile-copy"><strong>Juan Dela Cruz</strong><span>Personal account</span></div>
+      <span class="profile-menu" aria-hidden="true">···</span>
+    </div>
+  </aside>
+
+  <main class="main-content" id="overview">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-slash">/</span><strong>Overview</strong></div>
+      <div class="topbar-actions">
+        <span class="market-status"><span class="status-pulse" [class.api-online]="apiStatus() === 'connected'"></span>{{ apiStatus() === 'connected' ? 'Sample API connected' : apiStatus() === 'loading' ? 'Connecting to API' : 'Preview mode' }}</span>
+        <span class="topbar-divider"></span>
+        <button class="date-control" type="button" aria-label="Selected date">Mon, Dec 14, 2026 <span>⌄</span></button>
+      </div>
+    </header>
+
+    <section class="page-heading">
+      <div>
+        <div class="eyebrow">MONDAY, DECEMBER 14, 2026 <span class="sample-tag">SAMPLE DATA</span></div>
+        <h1>Your portfolio</h1>
+        <p class="heading-copy">A clear view of your positions across the Philippine market.</p>
+      </div>
+      <button class="primary-button" type="button" (click)="showTradeForm.set(true)">
+        <span aria-hidden="true">+</span> Add trade
+      </button>
+    </section>
+
+    <section class="summary-grid" aria-label="Portfolio summary">
+      <article class="summary-card total-card">
+        <div class="metric-label">TOTAL PORTFOLIO VALUE <span class="metric-period">PHP</span></div>
+        <div class="metric-value">{{ formatMoney(portfolioValue()) }}</div>
+        <div class="metric-foot"><span class="positive-pill">+{{ formatMoney(unrealizedGain()) }}</span><span>unrealized return</span></div>
+        <div class="total-sparkline" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </article>
+      <article class="summary-card">
+        <div class="metric-label">INVESTED VALUE <span class="metric-icon">↗</span></div>
+        <div class="metric-value">{{ formatMoney(holdingsValue()) }}</div>
+        <div class="metric-foot"><span class="positive-text">{{ returnPercent() | number:'1.1-1' }}%</span><span>total return</span></div>
+      </article>
+      <article class="summary-card">
+        <div class="metric-label">AVAILABLE CASH <span class="metric-icon">₱</span></div>
+        <div class="metric-value">{{ formatMoney(cashBalance()) }}</div>
+        <div class="metric-foot"><span class="neutral-pill">PHP</span><span>portfolio currency</span></div>
+      </article>
+      <article class="summary-card market-card">
+        <div class="metric-label">PSE INDEX <span class="metric-period">PSEi</span></div>
+        <div class="metric-value">6,382.14</div>
+        <div class="metric-foot"><span class="positive-text">+0.46%</span><span>illustrative snapshot</span></div>
+      </article>
+    </section>
+
+    <section class="analysis-grid">
+      <article class="panel performance-panel">
+        <div class="panel-heading">
+          <div><h2>Portfolio performance</h2><p>Illustrative value trend · not a live feed</p></div>
+          <button class="text-control" type="button">Last 30 days <span>⌄</span></button>
+        </div>
+        <div class="chart-summary"><strong>{{ formatMoney(portfolioValue()) }}</strong><span class="positive-text">+{{ returnPercent() | number:'1.1-1' }}% <span class="muted">in sample period</span></span></div>
+        <div class="chart" role="img" aria-label="Illustrative portfolio value trend over the last 30 days">
+          <div class="chart-y-labels"><span>₱1.2M</span><span>₱1.1M</span><span>₱1.0M</span><span>₱900k</span></div>
+          <div class="chart-plot">
+            <div class="chart-gridlines"><i></i><i></i><i></i><i></i></div>
+            <div class="bar-series">
+              @for (bar of chartBars; track $index) {
+                <span class="bar" [style.height.%]="bar" [class.highlight]="$last"></span>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="chart-x-labels"><span>Nov 16</span><span>Nov 23</span><span>Nov 30</span><span>Dec 07</span><span>Dec 14</span></div>
+      </article>
+
+      <article class="panel allocation-panel">
+        <div class="panel-heading"><div><h2>Allocation</h2><p>By sector · illustrative</p></div><button class="more-button" type="button" aria-label="More allocation options">···</button></div>
+        <div class="allocation-visual">
+          <div class="donut" role="img" aria-label="Illustrative sector allocation chart"><div class="donut-center"><strong>4</strong><span>positions</span></div></div>
+        </div>
+        <div class="allocation-legend">
+          <div><i class="legend-dot financials"></i><span>Financials</span><strong>31%</strong></div>
+          <div><i class="legend-dot property"></i><span>Property</span><strong>25%</strong></div>
+          <div><i class="legend-dot consumer"></i><span>Consumer</span><strong>18%</strong></div>
+          <div><i class="legend-dot conglomerates"></i><span>Conglomerates</span><strong>26%</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="lower-grid">
+      <article class="panel holdings-panel" id="holdings">
+        <div class="panel-heading holdings-heading">
+          <div><h2>Holdings <span class="count-badge">{{ positions().length }}</span></h2><p>Positions across your portfolio</p></div>
+          <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search holdings" aria-label="Search holdings" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)"></label>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>INSTRUMENT</th><th class="numeric">SHARES</th><th class="numeric">LAST PRICE</th><th class="numeric">AVG. COST</th><th class="numeric">DAY CHANGE</th><th class="numeric">MARKET VALUE</th></tr></thead>
+            <tbody>
+              @for (position of filteredPositions(); track position.symbol) {
+                <tr>
+                  <td><div class="instrument-cell"><span class="ticker-mark" [attr.data-ticker]="position.symbol">{{ position.symbol.slice(0, 1) }}</span><span><strong>{{ position.symbol }}</strong><small>{{ position.company }}</small></span></div></td>
+                  <td class="numeric">{{ position.shares | number }}</td>
+                  <td class="numeric">{{ formatPrice(position.lastPrice) }}</td>
+                  <td class="numeric">{{ formatPrice(position.averageCost) }}</td>
+                  <td class="numeric" [class.positive-text]="position.change >= 0" [class.negative-text]="position.change < 0">{{ position.change > 0 ? '+' : '' }}{{ position.change | number:'1.2-2' }}%</td>
+                  <td class="numeric value-cell">{{ formatMoney(position.shares * position.lastPrice) }}</td>
+                </tr>
+              } @empty {
+                <tr><td class="empty-state" colspan="6">No holdings match that search.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span>Showing {{ filteredPositions().length }} of {{ positions().length }} positions</span><a href="#activity">View trade activity <span>→</span></a></div>
+      </article>
+
+      <article class="panel watchlist-panel" id="watchlist">
+        <div class="panel-heading"><div><h2>Watchlist</h2><p>Names on your radar</p></div><button class="more-button" type="button" aria-label="More watchlist options">···</button></div>
+        <div class="watchlist-rows">
+          @for (item of watchlist; track item.symbol) {
+            <div class="watch-row"><span class="watch-initial">{{ item.symbol.slice(0, 1) }}</span><div class="watch-name"><strong>{{ item.symbol }}</strong><small>{{ item.name }}</small></div><div class="watch-price"><strong>{{ formatPrice(item.price) }}</strong><span [class.positive-text]="item.change >= 0" [class.negative-text]="item.change < 0">{{ item.change > 0 ? '+' : '' }}{{ item.change | number:'1.2-2' }}%</span></div></div>
+          }
+        </div>
+        <a class="watchlist-link" href="#watchlist">Open watchlist <span>→</span></a>
+      </article>
+    </section>
+
+    <section class="panel activity-panel" id="activity">
+      <div class="panel-heading"><div><h2>Recent trades</h2><p>Latest activity recorded in this portfolio</p></div><button class="text-control" type="button" (click)="showTradeForm.set(true)">Add a trade <span>+</span></button></div>
+      <div class="activity-list">
+        @for (trade of trades().slice(0, 4); track $index) {
+          <div class="activity-row"><span class="trade-mark" [class.sell-mark]="trade.side === 'SELL'">{{ trade.side === 'BUY' ? '+' : '−' }}</span><div class="trade-description"><strong>{{ trade.side }} <b>{{ trade.symbol }}</b></strong><span>{{ trade.company }} · {{ trade.shares | number }} shares at {{ formatPrice(trade.price) }}</span></div><time>{{ trade.time }}</time><strong class="trade-total">{{ formatMoney(trade.shares * trade.price) }}</strong></div>
+        }
+      </div>
+    </section>
+
+    <footer class="data-note"><span class="note-icon">i</span><span>Sample portfolio and illustrative prices only. No live market feed is connected; values are not for investment decisions.</span><span class="data-source">PHILIPPINE PESO <i>·</i> PSE MARKET</span></footer>
+  </main>
+</div>
+
+@if (showTradeForm()) {
+  <div class="dialog-backdrop" (click)="showTradeForm.set(false)" (keydown.escape)="showTradeForm.set(false)">
+    <section class="trade-dialog" role="dialog" aria-modal="true" aria-labelledby="trade-title" (click)="$event.stopPropagation()">
+      <div class="dialog-heading"><div><span class="eyebrow">PORTFOLIO ACTIVITY</span><h2 id="trade-title">Record a trade</h2></div><button class="dialog-close" type="button" aria-label="Close dialog" (click)="showTradeForm.set(false)">×</button></div>
+      <p class="dialog-copy">Add a sample transaction to update holdings and average cost.</p>
+      <form (ngSubmit)="recordTrade()">
+        <label>Instrument<select name="symbol" [(ngModel)]="draft.symbol"><option value="BDO">BDO · BDO Unibank</option><option value="SMPH">SMPH · SM Prime</option><option value="JFC">JFC · Jollibee Foods</option><option value="AC">AC · Ayala Corporation</option></select></label>
+        <label>Side<select name="side" [(ngModel)]="draft.side"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
+        <div class="form-row"><label>Shares<input name="shares" type="number" min="1" step="1" required [(ngModel)]="draft.shares"></label><label>Price per share<input name="price" type="number" min="0.01" step="0.01" required [(ngModel)]="draft.price"></label></div>
+        @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+        <div class="dialog-actions"><button class="secondary-button" type="button" (click)="showTradeForm.set(false)">Cancel</button><button class="primary-button" type="submit">Record trade</button></div>
+      </form>
+      <p class="dialog-disclaimer">Demo only. Transactions are stored in this browser session and are not sent to a broker.</p>
+    </section>
+  </div>
+}
