@@ -58,6 +58,59 @@ export type CreateTrade = {
   traded_at: string;
 };
 
+export type GraphPoint = {
+  timestamp: string;
+  value: string;
+};
+
+export type PortfolioHistory = {
+  portfolio_id: number;
+  currency: string;
+  range: string;
+  interval: string;
+  data_status: 'sample' | 'live' | 'delayed' | 'stale';
+  provider: string;
+  latest_observed_at: string;
+  change: string;
+  points: GraphPoint[];
+  data_notice: string;
+};
+
+export type AllocationItem = {
+  label: string;
+  value: string;
+  percentage: string;
+};
+
+export type InstrumentHistory = {
+  instrument_id: number;
+  symbol: string;
+  name: string;
+  sector: string | null;
+  currency: string;
+  exchange: string;
+  range: string;
+  interval: string;
+  data_status: 'sample' | 'live' | 'delayed' | 'stale';
+  provider: string | null;
+  latest_observed_at: string | null;
+  latest_price: string;
+  change: string;
+  percent_change: string | null;
+  volume: string | null;
+  points: GraphPoint[];
+  data_notice: string;
+};
+
+export type PortfolioAllocation = {
+  portfolio_id: number;
+  currency: string;
+  holdings_value: string;
+  items: AllocationItem[];
+  data_status: 'sample' | 'live' | 'delayed' | 'stale';
+  data_notice: string;
+};
+
 @Injectable({ providedIn: 'root' })
 export class PortfolioApi {
   private readonly http = inject(HttpClient);
@@ -68,5 +121,17 @@ export class PortfolioApi {
 
   createTrade(trade: CreateTrade): Observable<{ data: DashboardTrade }> {
     return this.http.post<{ data: DashboardTrade }>('/api/v1/trades', trade);
+  }
+
+  getPortfolioHistory(portfolioId: number): Observable<PortfolioHistory> {
+    return this.http.get<PortfolioHistory>(`/api/v1/portfolios/${portfolioId}/history`);
+  }
+
+  getInstrumentHistory(symbol: string, range: '1D' | '1W' | '1M' | '1Y' = '1D'): Observable<InstrumentHistory> {
+    return this.http.get<InstrumentHistory>(`/api/v1/instruments/${encodeURIComponent(symbol)}/history?range=${range}`);
+  }
+
+  getPortfolioAllocation(portfolioId: number): Observable<PortfolioAllocation> {
+    return this.http.get<PortfolioAllocation>(`/api/v1/portfolios/${portfolioId}/allocation`);
   }
 }

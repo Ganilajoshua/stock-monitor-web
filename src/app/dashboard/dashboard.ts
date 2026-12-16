@@ -2,7 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { DashboardResponse, PortfolioApi } from './portfolio-api';
+import {
+  AllocationItem,
+  DashboardResponse,
+  GraphPoint,
+  InstrumentHistory,
+  PortfolioApi,
+} from './portfolio-api';
 
 type Position = {
   instrumentId: number;
@@ -75,7 +81,13 @@ export class Dashboard {
     const costBasis = this.holdingsValue() - this.unrealizedGain();
     return costBasis ? (this.unrealizedGain() / costBasis) * 100 : 0;
   });
-  protected readonly chartBars = [38, 44, 41, 52, 48, 61, 58, 68, 64, 77, 73, 86, 81, 94];
+  protected readonly chartPoints = signal<GraphPoint[]>([]);
+  protected readonly chartChange = signal(0);
+  protected readonly allocationItems = signal<AllocationItem[]>([]);
+  protected readonly allocationHoldingsValue = signal(0);
+  protected readonly showStockChart = signal(false);
+  protected readonly stockRange = signal<'1D' | '1W' | '1M' | '1Y'>('1D');
+  protected readonly selectedStock = signal<InstrumentHistory | null>(null);
   protected readonly watchlist = [
     { symbol: 'ALI', name: 'Ayala Land', price: 27.15, change: 0.74 },
     { symbol: 'GLO', name: 'Globe Telecom', price: 2_184, change: -0.36 },
@@ -85,26 +97,115 @@ export class Dashboard {
 
   constructor() {
     this.portfolioApi.getDashboard().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (dashboard) => this.applyDashboard(dashboard),
+      next: (dashboard) => {
+        this.applyDashboard(dashboard);
+        this.loadGraphs(dashboard.portfolio.id);
+      },
       error: () => this.apiStatus.set('offline'),
     });
   }
 
-  protected formatMoney(value: number): string {
+  protected formatMoney(value: number | string): string {
     return new Intl.NumberFormat('en-PH', {
       style: 'currency',
       currency: 'PHP',
       maximumFractionDigits: 0,
-    }).format(value);
+    }).format(Number(value));
   }
 
-  protected formatPrice(value: number): string {
+  protected openStockChart(symbol: string): void {
+    this.selectedStock.set(null);
+    this.showStockChart.set(true);
+
+    this.stockRange.set('1D');
+    this.loadStockHistory(symbol);
+  }
+
+  protected selectStockRange(range: '1D' | '1W' | '1M' | '1Y'): void {
+    this.stockRange.set(range);
+    const symbol = this.selectedStock()?.symbol;
+    if (symbol) this.loadStockHistory(symbol);
+  }
+
+  protected loadStockHistory(symbol: string): void {
+    this.portfolioApi.getInstrumentHistory(symbol, this.stockRange()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (stock) => this.selectedStock.set(stock),
+      error: () => this.showStockChart.set(false),
+    });
+  }
+
+  protected stockChangeIsPositive(value: number | string): boolean {
+    return Number(value) >= 0;
+  }
+
+  protected stockChartPolyline(): string {
+    const points = this.selectedStock()?.points ?? [];
+    if (points.length === 0) return '';
+
+    const values = points.map((item) => Number(item.value));
+    const maximum = Math.max(...values);
+    const minimum = Math.min(...values);
+    const range = maximum - minimum || 1;
+
+    return points.map((point, index) => {
+      const x = 52 + (index / Math.max(points.length - 1, 1)) * 652;
+      const y = 190 - ((Number(point.value) - minimum) / range) * 150;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    }).join(' ');
+  }
+
+  protected stockChartAreaPolyline(): string {
+    const line = this.stockChartPolyline();
+    if (!line) return '';
+
+    return `52,190 ${line} 704,190`;
+  }
+
+  protected stockChartPoint(index: number): { x: number; y: number } {
+    const points = this.selectedStock()?.points ?? [];
+    if (points.length === 0) return { x: 52, y: 190 };
+
+    const values = points.map((item) => Number(item.value));
+    const maximum = Math.max(...values);
+    const minimum = Math.min(...values);
+    const range = maximum - minimum || 1;
+    const x = 52 + (index / Math.max(points.length - 1, 1)) * 652;
+    const y = 190 - ((Number(points[index].value) - minimum) / range) * 150;
+
+    return { x, y };
+  }
+
+  protected stockChartYLabels(): number[] {
+    const points = this.selectedStock()?.points ?? [];
+    if (points.length === 0) return [100, 75, 50, 25];
+
+    const values = points.map((item) => Number(item.value));
+    const maximum = Math.max(...values);
+    const minimum = Math.min(...values);
+    const padding = (maximum - minimum || maximum * 0.1) * 0.12;
+    const upper = maximum + padding;
+    const lower = Math.max(0, minimum - padding);
+
+    return [upper, lower + (upper - lower) * 0.75, lower + (upper - lower) * 0.25, lower];
+  }
+
+  protected stockChartLabel(index: number): string {
+    const points = this.selectedStock()?.points ?? [];
+    if (!points[index]) return '';
+
+    return new Date(points[index].timestamp).toLocaleDateString('en-PH', {
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  protected formatPrice(value: number | string): string {
     return new Intl.NumberFormat('en-PH', {
       style: 'currency',
       currency: 'PHP',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(value);
+    }).format(Number(value));
   }
 
   protected recordTrade(): void {
@@ -137,6 +238,60 @@ export class Dashboard {
     }
 
     this.commitTrade(current);
+  }
+
+  protected chartHeight(point: GraphPoint): number {
+    const points = this.chartPoints();
+    if (points.length === 0) return 0;
+
+    const values = points.map((item) => Number(item.value));
+    const maximum = Math.max(...values);
+    const minimum = Math.min(...values);
+    const range = maximum - minimum;
+
+    return range === 0 ? 50 : 18 + ((Number(point.value) - minimum) / range) * 82;
+  }
+
+  protected chartLabel(index: number): string {
+    const points = this.chartPoints();
+    if (!points[index]) return '';
+
+    return new Date(points[index].timestamp).toLocaleDateString('en-PH', {
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  protected allocationConicGradient(): string {
+    const items = this.allocationItems();
+    if (items.length === 0) return 'conic-gradient(#dfe6df 0 100%)';
+
+    const colors = ['#4c8765', '#b4c97a', '#df9b63', '#b8c5bd', '#7a9ca8', '#9b82a8'];
+    let start = 0;
+    const segments = items.map((item, index) => {
+      const end = start + Number(item.percentage);
+      const segment = `${colors[index % colors.length]} ${start}% ${end}%`;
+      start = end;
+      return segment;
+    });
+
+    return `conic-gradient(${segments.join(', ')})`;
+  }
+
+  private loadGraphs(portfolioId: number): void {
+    this.portfolioApi.getPortfolioHistory(portfolioId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (history) => {
+        this.chartPoints.set(history.points);
+        this.chartChange.set(Number(history.change));
+      },
+    });
+
+    this.portfolioApi.getPortfolioAllocation(portfolioId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (allocation) => {
+        this.allocationItems.set(allocation.items);
+        this.allocationHoldingsValue.set(Number(allocation.holdings_value));
+      },
+    });
   }
 
   private applyDashboard(dashboard: DashboardResponse): void {

@@ -80,31 +80,34 @@
           <div><h2>Portfolio performance</h2><p>Illustrative value trend · not a live feed</p></div>
           <button class="text-control" type="button">Last 30 days <span>⌄</span></button>
         </div>
-        <div class="chart-summary"><strong>{{ formatMoney(portfolioValue()) }}</strong><span class="positive-text">+{{ returnPercent() | number:'1.1-1' }}% <span class="muted">in sample period</span></span></div>
-        <div class="chart" role="img" aria-label="Illustrative portfolio value trend over the last 30 days">
-          <div class="chart-y-labels"><span>₱1.2M</span><span>₱1.1M</span><span>₱1.0M</span><span>₱900k</span></div>
+        <div class="chart-summary"><strong>{{ formatMoney(portfolioValue()) }}</strong><span [class.positive-text]="chartChange() >= 0" [class.negative-text]="chartChange() < 0">{{ chartChange() >= 0 ? '+' : '' }}{{ formatMoney(chartChange()) }} <span class="muted">in sample period</span></span></div>
+        <div class="chart" role="img" [attr.aria-label]="'API-backed illustrative portfolio value trend over ' + chartPoints().length + ' observations'">
+          <div class="chart-y-labels"><span>High</span><span>+</span><span>−</span><span>Low</span></div>
           <div class="chart-plot">
             <div class="chart-gridlines"><i></i><i></i><i></i><i></i></div>
             <div class="bar-series">
-              @for (bar of chartBars; track $index) {
-                <span class="bar" [style.height.%]="bar" [class.highlight]="$last"></span>
+              @for (point of chartPoints(); track point.timestamp) {
+                <span class="bar" [style.height.%]="chartHeight(point)" [class.highlight]="$last" [attr.title]="chartLabel($index) + ': ' + formatMoney(point.value)"></span>
+              } @empty {
+                <span class="chart-loading">Loading chart data</span>
               }
             </div>
           </div>
         </div>
-        <div class="chart-x-labels"><span>Nov 16</span><span>Nov 23</span><span>Nov 30</span><span>Dec 07</span><span>Dec 14</span></div>
+        <div class="chart-x-labels"><span>{{ chartLabel(0) }}</span><span>{{ chartLabel(3) }}</span><span>{{ chartLabel(6) }}</span><span>{{ chartLabel(9) }}</span><span>{{ chartLabel(chartPoints().length - 1) }}</span></div>
       </article>
 
       <article class="panel allocation-panel">
         <div class="panel-heading"><div><h2>Allocation</h2><p>By sector · illustrative</p></div><button class="more-button" type="button" aria-label="More allocation options">···</button></div>
         <div class="allocation-visual">
-          <div class="donut" role="img" aria-label="Illustrative sector allocation chart"><div class="donut-center"><strong>4</strong><span>positions</span></div></div>
+          <div class="donut" [style.background]="allocationConicGradient()" role="img" [attr.aria-label]="'Sector allocation chart with ' + allocationItems().length + ' sectors'"><div class="donut-center"><strong>{{ allocationItems().length }}</strong><span>sectors</span></div></div>
         </div>
         <div class="allocation-legend">
-          <div><i class="legend-dot financials"></i><span>Financials</span><strong>31%</strong></div>
-          <div><i class="legend-dot property"></i><span>Property</span><strong>25%</strong></div>
-          <div><i class="legend-dot consumer"></i><span>Consumer</span><strong>18%</strong></div>
-          <div><i class="legend-dot conglomerates"></i><span>Conglomerates</span><strong>26%</strong></div>
+          @for (item of allocationItems(); track item.label; let index = $index) {
+            <div><i class="legend-dot" [style.background]="['#4c8765', '#b4c97a', '#df9b63', '#b8c5bd', '#7a9ca8', '#9b82a8'][index % 6]"></i><span>{{ item.label }}</span><strong>{{ item.percentage }}%</strong></div>
+          } @empty {
+            <div><i class="legend-dot"></i><span>Loading allocation</span><strong>--</strong></div>
+          }
         </div>
       </article>
     </section>
@@ -121,7 +124,7 @@
             <tbody>
               @for (position of filteredPositions(); track position.symbol) {
                 <tr>
-                  <td><div class="instrument-cell"><span class="ticker-mark" [attr.data-ticker]="position.symbol">{{ position.symbol.slice(0, 1) }}</span><span><strong>{{ position.symbol }}</strong><small>{{ position.company }}</small></span></div></td>
+                  <td><button class="instrument-cell stock-button" type="button" (click)="openStockChart(position.symbol)" [attr.aria-label]="'Open ' + position.symbol + ' stock chart'"><span class="ticker-mark" [attr.data-ticker]="position.symbol">{{ position.symbol.slice(0, 1) }}</span><span><strong>{{ position.symbol }}</strong><small>{{ position.company }}</small></span></button></td>
                   <td class="numeric">{{ position.shares | number }}</td>
                   <td class="numeric">{{ formatPrice(position.lastPrice) }}</td>
                   <td class="numeric">{{ formatPrice(position.averageCost) }}</td>
@@ -141,7 +144,7 @@
         <div class="panel-heading"><div><h2>Watchlist</h2><p>Names on your radar</p></div><button class="more-button" type="button" aria-label="More watchlist options">···</button></div>
         <div class="watchlist-rows">
           @for (item of watchlist; track item.symbol) {
-            <div class="watch-row"><span class="watch-initial">{{ item.symbol.slice(0, 1) }}</span><div class="watch-name"><strong>{{ item.symbol }}</strong><small>{{ item.name }}</small></div><div class="watch-price"><strong>{{ formatPrice(item.price) }}</strong><span [class.positive-text]="item.change >= 0" [class.negative-text]="item.change < 0">{{ item.change > 0 ? '+' : '' }}{{ item.change | number:'1.2-2' }}%</span></div></div>
+            <button class="watch-row watch-button" type="button" (click)="openStockChart(item.symbol)" [attr.aria-label]="'Open ' + item.symbol + ' stock chart'"><span class="watch-initial">{{ item.symbol.slice(0, 1) }}</span><div class="watch-name"><strong>{{ item.symbol }}</strong><small>{{ item.name }}</small></div><div class="watch-price"><strong>{{ formatPrice(item.price) }}</strong><span [class.positive-text]="item.change >= 0" [class.negative-text]="item.change < 0">{{ item.change > 0 ? '+' : '' }}{{ item.change | number:'1.2-2' }}%</span></div></button>
           }
         </div>
         <a class="watchlist-link" href="#watchlist">Open watchlist <span>→</span></a>
@@ -160,6 +163,62 @@
     <footer class="data-note"><span class="note-icon">i</span><span>Sample portfolio and illustrative prices only. No live market feed is connected; values are not for investment decisions.</span><span class="data-source">PHILIPPINE PESO <i>·</i> PSE MARKET</span></footer>
   </main>
 </div>
+
+@if (showStockChart()) {
+  <div class="dialog-backdrop" (click)="showStockChart.set(false)" (keydown.escape)="showStockChart.set(false)">
+    <section class="trade-dialog stock-chart-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-chart-title" (click)="$event.stopPropagation()">
+      @if (selectedStock(); as stock) {
+        <div class="dialog-heading">
+          <div><span class="eyebrow">{{ stock.exchange }} · {{ stock.sector || 'STOCK' }}</span><h2 id="stock-chart-title">{{ stock.symbol }} · {{ stock.name }}</h2></div>
+          <div class="stock-chart-actions">
+            <label class="range-control"><span>Range</span><select [ngModel]="stockRange()" (ngModelChange)="selectStockRange($event)" aria-label="Stock chart range"><option value="1D">Day</option><option value="1W">Week</option><option value="1M">Month</option><option value="1Y">Year</option></select></label>
+            <button class="dialog-close" type="button" aria-label="Close stock chart" (click)="showStockChart.set(false)">×</button>
+          </div>
+        </div>
+        <div class="stock-chart-summary">
+          <strong>{{ formatPrice(stock.latest_price) }}</strong>
+          @if (stock.percent_change !== null) {
+            <span [class.positive-text]="stockChangeIsPositive(stock.percent_change)" [class.negative-text]="!stockChangeIsPositive(stock.percent_change)">{{ stockChangeIsPositive(stock.percent_change) ? '+' : '' }}{{ stock.percent_change }}% today</span>
+          } @else {
+            <span [class.positive-text]="stockChangeIsPositive(stock.change)" [class.negative-text]="!stockChangeIsPositive(stock.change)">{{ stockChangeIsPositive(stock.change) ? '+' : '' }}{{ formatMoney(stock.change) }} in sample period</span>
+          }
+        </div>
+        @if (stock.volume !== null) {
+          <div class="stock-market-meta"><span>Volume <strong>{{ stock.volume | number }}</strong></span><span>Source <strong>{{ stock.provider }}</strong></span><span>As of <strong>{{ stock.latest_observed_at | date:'MMM d, y, h:mm a':'Asia/Manila' }}</strong></span></div>
+        }
+        <div class="stock-chart" role="img" [attr.aria-label]="stock.symbol + ' individual stock price chart'">
+          @if (stock.points.length > 0) {
+            <svg viewBox="0 0 720 220" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="stock-area-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4d9df5" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#4d9df5" stop-opacity="0.03" />
+                </linearGradient>
+              </defs>
+              @for (label of stockChartYLabels(); track $index) {
+                <line [attr.x1]="52" [attr.x2]="704" [attr.y1]="40 + ($index * 50)" [attr.y2]="40 + ($index * 50)" class="stock-chart-grid-line" />
+                <text x="0" [attr.y]="44 + ($index * 50)" class="stock-chart-y-label">{{ label | number:'1.0-0' }}</text>
+              }
+              <polygon [attr.points]="stockChartAreaPolyline()" fill="url(#stock-area-fill)" />
+              <polyline [attr.points]="stockChartPolyline()" fill="none" class="stock-chart-line" />
+              @for (point of stock.points; track point.timestamp) {
+                <circle [attr.cx]="stockChartPoint($index).x" [attr.cy]="stockChartPoint($index).y" r="3.5" class="stock-chart-point">
+                  <title>{{ stockChartLabel($index) }}: {{ formatPrice(point.value) }}</title>
+                </circle>
+              }
+            </svg>
+          } @else {
+            <span class="chart-loading">No stock history available</span>
+          }
+        </div>
+        <div class="stock-chart-x-labels"><span>{{ stockChartLabel(0) }}</span><span>{{ stockChartLabel(4) }}</span><span>{{ stockChartLabel(8) }}</span><span>{{ stockChartLabel(stock.points.length - 1) }}</span></div>
+        <p class="dialog-disclaimer">{{ stock.data_notice }} Provider: {{ stock.provider || 'Unavailable' }}.</p>
+      } @else {
+        <div class="stock-chart-loading">Loading stock history...</div>
+      }
+    </section>
+  </div>
+}
 
 @if (showTradeForm()) {
   <div class="dialog-backdrop" (click)="showTradeForm.set(false)" (keydown.escape)="showTradeForm.set(false)">
